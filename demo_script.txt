@@ -1,0 +1,39 @@
+Demo Script – Battery Passport Hackathon
+
+1. Introduction (20–30s)
+   - "We built a Battery Passport application connected to a Neo4j graph database."
+   - "It lets a garagiste, the owner, the transporter, and the sorting center follow the full end-of-life workflow of a battery."
+
+2. Dataset explanation (20–30s)
+   - "In Neo4j, each battery instance is connected to its model, chemistry, carbon footprint, pack, modules, and cells."
+   - "We also model transfer orders, logistic events, and lifecycle status (Original, Pending-Transfer, Waste)."
+
+3. Live Demo – Battery List (30–40s)
+   - Open the frontend on http://localhost:5173
+   - Show list of batteries: BAT-001 ... BAT-010
+   - Highlight color/status (Original, Pending, Waste)
+   - Click BAT-004 (a Pending-Transfer battery).
+
+4. Live Demo – Battery Details (40–60s)
+   - Show dynamic performance: SOH, SOC, RUL, warranty, incidents.
+   - Show model info: chemistry (NMC811), anode, cathode, carbon footprint, circularity.
+   - Show pack/module/cell counts (1 pack, 3 modules, 12 cells).
+
+5. Live Demo – Logistics Timeline (60–90s)
+   - Switch to the logistics timeline on the same page (for BAT-004).
+   - Show transfer order, list of events (REQUEST_CREATED, OWNER_VALIDATION, PICKUP_SCHEDULED, etc.).
+
+6. Trigger Workflow Actions (60–90s)
+   - Click "Owner Validation" button.
+   - Explain that it calls POST /logistics/BAT-004/validate-owner, which writes a new LogisticEvent node in Neo4j.
+   - Refresh timeline, show the new event.
+   - Optionally perform "Schedule Pickup" and "Confirm Pickup".
+
+7. QR Code Scan (optional, 30–40s)
+   - Start QR scanner in the UI.
+   - Scan a QR code that encodes "BAT-007" or a URL containing BAT-007.
+   - Show that the UI automatically switches to that battery details & timeline.
+
+8. Conclusion (20–30s)
+   - "Our solution shows how a Battery Passport can centralize product, performance, environmental, and logistics data in one graph."
+   - "It supports EU regulatory requirements and makes the end-of-life workflow transparent and auditable."
