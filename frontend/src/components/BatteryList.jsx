@@ -21,24 +21,40 @@ export default function BatteryList({ onSelect, selectedId }) {
         Authorization: `Bearer ${token}`
       }
     })
-      .then(r => r.json())
-      .then(setBatteries);
+      .then(async r => {
+        if (!r.ok) throw new Error(`Battery fetch failed (${r.status})`);
+        return r.json();
+      })
+      .then(data => {
+        if (Array.isArray(data)) setBatteries(data);
+        else setBatteries([]);
+      })
+      .catch(err => {
+        console.error("Battery list load error", err);
+        setBatteries([]);
+      });
   }, [token]);
 
   return (
     <div className="battery-list">
-      {batteries.map(b => (
-        <div
-          key={b.id}
-          className={
-            "battery-item" + (b.id === selectedId ? " selected" : "")
-          }
-          onClick={() => onSelect(b.id)}
-        >
-          <div>{b.id}</div>
-          <div className={badgeClass(b.status)}>{b.status}</div>
-        </div>
-      ))}
+      {batteries.map(b => {
+        const isIssue = b.id === "BAT-004";
+        return (
+          <div
+            key={b.id}
+            className={
+              "battery-item" + (b.id === selectedId ? " selected" : "")
+            }
+            onClick={() => onSelect(b.id)}
+          >
+            <div>{b.id}</div>
+            <div className="badge-stack">
+              <div className={badgeClass(b.status)}>{b.status}</div>
+              {isIssue && <div className="status-badge status-issue">Needs attention</div>}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

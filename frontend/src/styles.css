@@ -145,6 +145,19 @@ body {
   border-color: rgba(248, 113, 113, 0.5);
 }
 
+.status-issue {
+  background: rgba(248, 113, 113, 0.25);
+  color: #fecdd3;
+  border-color: rgba(248, 113, 113, 0.8);
+}
+
+.badge-stack {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .details-grid {
   display: flex;
   flex-direction: column;
@@ -206,6 +219,25 @@ body {
   text-align: right;
 }
 
+.alert-card {
+  background: linear-gradient(135deg, rgba(248, 113, 113, 0.16), rgba(248, 113, 113, 0.08));
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #fecdd3;
+  box-shadow: 0 10px 30px rgba(248, 113, 113, 0.2);
+}
+
+.alert-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.alert-body {
+  font-size: 13px;
+  color: #ffe4e6;
+}
+
 /* Timeline */
 
 .timeline {
@@ -247,6 +279,30 @@ body {
   font-size: 12px;
   color: #94a3b8;
 }
+
+.event-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.event-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  color: #0b1221;
+  background: rgba(226, 232, 240, 0.8);
+}
+
+.badge-blue { background: #38bdf8; }
+.badge-amber { background: #fbbf24; }
+.badge-purple { background: #a78bfa; }
+.badge-green { background: #34d399; }
+.badge-teal { background: #2dd4bf; }
 
 /* Buttons */
 
@@ -361,6 +417,11 @@ body {
   .app-main {
     grid-template-columns: 1fr;
   }
+}
+
+/* Hide noisy QR status messages from the built-in scanner UI */
+#qr-reader__status_span {
+  display: none !important;
 }
 
 .toast {

@@ -8,26 +8,79 @@ export default function LogisticsTimeline({ id }) {
   const dismissedSig = useRef(null);
   const { token, user } = useAuth();
 
-  const role = user?.role;
-  const canStop = ["owner", "garagiste"].includes(role);
-  const canValidate = ["owner", "garagiste"].includes(role);
-  const canSchedule = ["transporter"].includes(role);
-  const canPickup = ["transporter"].includes(role);
-  const canDeliver = ["transporter", "sorting-center"].includes(role);
+  const labels = {
+    REQUEST_CREATED: "Service request created",
+    OWNER_VALIDATION: "Ownership validated",
+    PICKUP_SCHEDULED: "Pickup scheduled",
+    PICKUP_CONFIRMED: "Pickup confirmed",
+    DELIVERED: "Delivered to destination"
+  };
 
-  // Convert Neo4j LocalDateTime object to string
-  const formatTs = ts => {
-    if (!ts) return "";
-    if (typeof ts === "string") return ts;
+  const colors = {
+    REQUEST_CREATED: "badge-blue",
+    OWNER_VALIDATION: "badge-amber",
+    PICKUP_SCHEDULED: "badge-purple",
+    PICKUP_CONFIRMED: "badge-green",
+    DELIVERED: "badge-teal"
+  };
+
+  const role = user?.role;
+  const canStop = ["garagiste"].includes(role);
+  const canValidate = ["owner"].includes(role);
+  const canSchedule = ["garagiste"].includes(role);
+  const canPickup = ["garagiste"].includes(role);
+  const canDeliver = ["sorting-center"].includes(role);
+
+  const actionButtons = [
+    { label: "Stop Service", step: "stop-service", show: canStop },
+    { label: "Validate Owner", step: "validate-owner", show: canValidate },
+    { label: "Schedule Pickup", step: "schedule-pickup", show: canSchedule },
+    { label: "Confirm Pickup", step: "confirm-pickup", show: canPickup },
+    { label: "Confirm Delivery", step: "confirm-delivery", show: canDeliver, primary: true }
+  ].filter(a => a.show);
+
+  const toDate = (ts) => {
+    if (!ts) return null;
+
+    if (typeof ts === "number") {
+      const isSeconds = ts < 1e11;
+      return new Date(isSeconds ? ts * 1000 : ts);
+    }
+
+    if (typeof ts === "string") {
+      if (/^\d+$/.test(ts)) {
+        const num = Number(ts);
+        const isSeconds = ts.length <= 10;
+        return new Date(isSeconds ? num * 1000 : num);
+      }
+      const d = new Date(ts);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
     if (typeof ts === "object") {
       const yyyy = ts.year;
-      const mm = String(ts.month).padStart(2, "0");
-      const dd = String(ts.day).padStart(2, "0");
-      const hh = String(ts.hour).padStart(2, "0");
-      const mi = String(ts.minute).padStart(2, "0");
-      return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+      const mm = ts.month - 1;
+      const dd = ts.day;
+      const hh = ts.hour || 0;
+      const mi = ts.minute || 0;
+      const ss = ts.second || 0;
+      const ms = ts.millisecond || 0;
+      return new Date(Date.UTC(yyyy, mm, dd, hh, mi, ss, ms));
     }
-    return String(ts);
+
+    return null;
+  };
+
+  const formatTs = ts => {
+    const d = toDate(ts);
+    if (!d) return "";
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    const ss = String(d.getSeconds()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd} ${hh}:${mi}:${ss}`;
   };
 
   const storageKey = `toastDismissed-${id}`;
@@ -89,10 +142,15 @@ export default function LogisticsTimeline({ id }) {
 
   let events = (data?.events || []).filter(ev => ev && ev.type);
 
+  // Demo: clear BAT-004 timeline to start fresh
+  if (id === "BAT-004") {
+    events = [];
+  }
+
   events.sort((a, b) => {
-    const ta = formatTs(a.timestamp);
-    const tb = formatTs(b.timestamp);
-    return ta.localeCompare(tb);
+    const ta = toDate(a.timestamp)?.getTime() || 0;
+    const tb = toDate(b.timestamp)?.getTime() || 0;
+    return ta - tb;
   });
 
   const uniqueEvents = [];
@@ -158,7 +216,11 @@ export default function LogisticsTimeline({ id }) {
 
               return (
                 <li key={key}>
-                  <div><strong>{ev.type}</strong></div>
+                  <div className="event-row">
+                    <span className={`event-badge ${colors[ev.type] || ""}`}>
+                      {labels[ev.type] || ev.type}
+                    </span>
+                  </div>
                   <div className="ts">{ts}</div>
                 </li>
               );
@@ -167,13 +229,19 @@ export default function LogisticsTimeline({ id }) {
         </>
       )}
 
-      <div className="button-row">
-        <button className="btn" disabled={!canStop} onClick={() => action("stop-service")}>Stop Service</button>
-        <button className="btn" disabled={!canValidate} onClick={() => action("validate-owner")}>Validate Owner</button>
-        <button className="btn" disabled={!canSchedule} onClick={() => action("schedule-pickup")}>Schedule Pickup</button>
-        <button className="btn" disabled={!canPickup} onClick={() => action("confirm-pickup")}>Confirm Pickup</button>
-        <button className="btn btn-primary" disabled={!canDeliver} onClick={() => action("confirm-delivery")}>Confirm Delivery</button>
-      </div>
+      {!!actionButtons.length && (
+        <div className="button-row">
+          {actionButtons.map(btn => (
+            <button
+              key={btn.step}
+              className={`btn ${btn.primary ? "btn-primary" : ""}`}
+              onClick={() => action(btn.step)}
+            >
+              {btn.label}
+            </button>
+          ))}
+        </div>
+      )}
     </>
   );
 }

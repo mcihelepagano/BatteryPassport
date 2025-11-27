@@ -9,8 +9,12 @@ const extractBatteryId = (text) => {
 
 export default function QrScanner({ onScan }) {
   const scannerRef = useRef(null);
+  const mountedRef = useRef(false);
 
   useEffect(() => {
+    if (mountedRef.current) return undefined;
+    mountedRef.current = true;
+
     const container = document.getElementById("qr-reader");
     if (container) container.innerHTML = "";
 
@@ -34,10 +38,11 @@ export default function QrScanner({ onScan }) {
     return () => {
       const el = document.getElementById("qr-reader");
       if (scannerRef.current) {
-        scannerRef.current.clear().catch(() => {});
+          scannerRef.current.clear().catch(() => {});
       }
       if (el) el.innerHTML = "";
       scannerRef.current = null;
+      mountedRef.current = false;
     };
   }, [onScan]);
 

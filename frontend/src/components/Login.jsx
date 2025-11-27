@@ -4,9 +4,7 @@ import { useAuth } from "../AuthContext.jsx";
 const demoUsers = [
   { username: "owner", password: "owner", role: "owner" },
   { username: "garagiste", password: "garage", role: "garagiste" },
-  { username: "transporter", password: "transport", role: "transporter" },
-  { username: "sorting-center", password: "dest", role: "sorting-center" },
-  { username: "coordinator", password: "coord", role: "coordinator" }
+  { username: "sorting-center", password: "dest", role: "sorting-center" }
 ];
 
 export default function Login() {

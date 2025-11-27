@@ -8,7 +8,7 @@ import { useAuth } from "./AuthContext.jsx";
 
 export default function App() {
   const { user, logout, loading } = useAuth();
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState("BAT-004"); // demo focus
 
   if (loading) return null;
 

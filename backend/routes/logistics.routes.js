@@ -7,7 +7,7 @@ const router = express.Router();
 // Workflow steps for a given battery id
 router.post(
   "/:id/stop-service",
-  requireRole(["owner", "garagiste"]),
+  requireRole(["garagiste"]),
   controller.stopService
 );
 router.post(
@@ -17,24 +17,24 @@ router.post(
 );
 router.post(
   "/:id/schedule-pickup",
-  requireRole(["transporter"]),
+  requireRole(["garagiste"]),
   controller.schedulePickup
 );
 router.post(
   "/:id/confirm-pickup",
-  requireRole(["transporter"]),
+  requireRole(["garagiste"]),
   controller.confirmPickup
 );
 router.post(
   "/:id/confirm-delivery",
-  requireRole(["transporter", "sorting-center"]),
+  requireRole(["sorting-center"]),
   controller.confirmDelivery
 );
 
 // Transporter dashboard
 router.get(
   "/transporter/:transporterId",
-  requireRole(["transporter", "coordinator"]),
+  requireRole(["garagiste", "sorting-center"]),
   controller.getTransferOrdersForTransporter
 );
 
