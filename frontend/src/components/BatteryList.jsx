@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useAuth } from "../AuthContext.jsx";
 
 function badgeClass(status) {
   if (!status) return "status-badge";
@@ -11,12 +12,18 @@ function badgeClass(status) {
 
 export default function BatteryList({ onSelect, selectedId }) {
   const [batteries, setBatteries] = useState([]);
+  const { token } = useAuth();
 
   useEffect(() => {
-    fetch("/battery")
+    if (!token) return;
+    fetch("/battery", {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    })
       .then(r => r.json())
       .then(setBatteries);
-  }, []);
+  }, [token]);
 
   return (
     <div className="battery-list">

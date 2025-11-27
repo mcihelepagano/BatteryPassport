@@ -1,17 +1,38 @@
 import React, { useEffect, useState } from "react";
+import { useAuth } from "../AuthContext.jsx";
 
 export default function BatteryDetails({ id }) {
   const [battery, setBattery] = useState(null);
   const [model, setModel] = useState(null);
   const [perf, setPerf] = useState(null);
   const [hier, setHier] = useState(null);
+  const { token } = useAuth();
+
+  const renderMeter = (label, value, max = 100, suffix = "%") => {
+    if (value === undefined || value === null || Number.isNaN(value)) return null;
+    const pct = Math.max(0, Math.min(100, Math.round((value / max) * 100)));
+    return (
+      <div className="meter-row">
+        <div className="meter-label">{label}</div>
+        <div className="meter-bar">
+          <div className="meter-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <div className="meter-value">
+          {value}
+          {suffix}
+        </div>
+      </div>
+    );
+  };
 
   useEffect(() => {
-    fetch(`/battery/${id}`).then(r => r.json()).then(setBattery);
-    fetch(`/battery/${id}/model`).then(r => r.json()).then(setModel);
-    fetch(`/battery/${id}/performance`).then(r => r.json()).then(setPerf);
-    fetch(`/battery/${id}/hierarchy`).then(r => r.json()).then(setHier);
-  }, [id]);
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+    fetch(`/battery/${id}`, { headers }).then(r => r.json()).then(setBattery);
+    fetch(`/battery/${id}/model`, { headers }).then(r => r.json()).then(setModel);
+    fetch(`/battery/${id}/performance`, { headers }).then(r => r.json()).then(setPerf);
+    fetch(`/battery/${id}/hierarchy`, { headers }).then(r => r.json()).then(setHier);
+  }, [id, token]);
 
   if (!battery) return <p>Loading...</p>;
 
@@ -22,6 +43,11 @@ export default function BatteryDetails({ id }) {
       {perf && (
         <>
           <h4>Performance</h4>
+          <div className="meter-grid">
+            {renderMeter("SOH", perf.performance?.SOH_pct)}
+            {renderMeter("SOC", perf.performance?.SOC_pct)}
+            {renderMeter("Warranty", perf.durability?.warrantyInYears, 10, " yrs")}
+          </div>
           <div className="key-value">
             <div className="k-label">SOH</div>
             <div className="k-value">{perf.performance?.SOH_pct}%</div>

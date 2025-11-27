@@ -1,26 +1,45 @@
 import { Html5QrcodeScanner } from "html5-qrcode";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+
+const extractBatteryId = (text) => {
+  if (!text) return null;
+  const match = String(text).match(/BAT-[A-Za-z0-9]+/i);
+  return match ? match[0].toUpperCase() : null;
+};
 
 export default function QrScanner({ onScan }) {
+  const scannerRef = useRef(null);
+
   useEffect(() => {
+    const container = document.getElementById("qr-reader");
+    if (container) container.innerHTML = "";
+
     const scanner = new Html5QrcodeScanner(
       "qr-reader",
-      { fps: 5, qrbox: 200 },
+      { fps: 5, qrbox: { width: 240, height: 240 } },
       false
     );
+    scannerRef.current = scanner;
 
     scanner.render(
       (decoded) => {
-        const id = decoded.trim();
-        if (id.startsWith("BAT-")) {
-          onScan(id);
-        }
+        const id = extractBatteryId(decoded);
+        if (id) onScan(id);
       },
-      (err) => {}
+      () => {
+        // ignore decode errors; scanner will retry
+      }
     );
 
-    return () => scanner.clear();
-  }, []);
+    return () => {
+      const el = document.getElementById("qr-reader");
+      if (scannerRef.current) {
+        scannerRef.current.clear().catch(() => {});
+      }
+      if (el) el.innerHTML = "";
+      scannerRef.current = null;
+    };
+  }, [onScan]);
 
   return (
     <div>

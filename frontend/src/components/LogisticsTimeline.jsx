@@ -1,43 +1,24 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useAuth } from "../AuthContext.jsx";
 
 export default function LogisticsTimeline({ id }) {
   const [data, setData] = useState(null);
+  const [toast, setToast] = useState(null);
+  const latestTs = useRef(null);
+  const dismissedSig = useRef(null);
+  const { token, user } = useAuth();
 
-  // Load logistics data
-  const load = () => {
-    fetch(`/battery/${id}/logistics`)
-      .then(r => r.json())
-      .then(setData)
-      .catch(err => console.error("Logistics fetch error:", err));
-  };
+  const role = user?.role;
+  const canStop = ["owner", "garagiste"].includes(role);
+  const canValidate = ["owner", "garagiste"].includes(role);
+  const canSchedule = ["transporter"].includes(role);
+  const canPickup = ["transporter"].includes(role);
+  const canDeliver = ["transporter", "sorting-center"].includes(role);
 
-  useEffect(() => {
-    load();
-  }, [id]);
-
-  // Trigger workflow step
-  const action = async step => {
-    await fetch(`/logistics/${id}/${step}`, { method: "POST" });
-    load();
-  };
-
-  if (!data) return <p>Loading timeline...</p>;
-
-  // ----------------------------
-  //  DEDUPLICATION + SORTING
-  // ----------------------------
-
-  let events = data.events || [];
-
-  // Remove event objects that are null or malformed
-  events = events.filter(ev => ev && ev.type);
-
-  // Convert Neo4j LocalDateTime object → string
+  // Convert Neo4j LocalDateTime object to string
   const formatTs = ts => {
     if (!ts) return "";
-
     if (typeof ts === "string") return ts;
-
     if (typeof ts === "object") {
       const yyyy = ts.year;
       const mm = String(ts.month).padStart(2, "0");
@@ -46,18 +27,74 @@ export default function LogisticsTimeline({ id }) {
       const mi = String(ts.minute).padStart(2, "0");
       return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
     }
-
     return String(ts);
   };
 
-  // Sort events by timestamp
+  const storageKey = `toastDismissed-${id}`;
+  const loadDismissed = () => {
+    if (dismissedSig.current) return;
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (stored) dismissedSig.current = stored;
+    } catch (_) {}
+  };
+  const saveDismissed = (sig) => {
+    dismissedSig.current = sig;
+    try {
+      localStorage.setItem(storageKey, sig);
+    } catch (_) {}
+  };
+
+  useEffect(() => {
+    loadDismissed();
+  }, [id]);
+
+  // Load logistics data
+  const load = () => {
+    if (!token) return;
+    fetch(`/battery/${id}/logistics`, {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    })
+      .then(r => r.json())
+      .then(setData)
+      .catch(err => console.error("Logistics fetch error:", err));
+  };
+
+  useEffect(() => {
+    load();
+
+    const interval = setInterval(() => {
+      load();
+    }, 5000); // poll for updates
+
+    return () => clearInterval(interval);
+  }, [id, token]);
+
+  // Trigger workflow step
+  const action = async step => {
+    await fetch(`/logistics/${id}/${step}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+    load();
+  };
+
+  // ----------------------------
+  //  DEDUPLICATION + SORTING
+  // ----------------------------
+
+  let events = (data?.events || []).filter(ev => ev && ev.type);
+
   events.sort((a, b) => {
     const ta = formatTs(a.timestamp);
     const tb = formatTs(b.timestamp);
     return ta.localeCompare(tb);
   });
 
-  // Deduplicate by: type + timestamp
   const uniqueEvents = [];
   const seen = new Set();
   for (const ev of events) {
@@ -68,13 +105,45 @@ export default function LogisticsTimeline({ id }) {
     }
   }
 
-  // ----------------------------
+  // Notify on new events
+  useEffect(() => {
+    if (!uniqueEvents.length) return;
+    const last = uniqueEvents[uniqueEvents.length - 1];
+    const ts = formatTs(last.timestamp);
+    const signature = `${last.type}-${ts}`;
+    if (
+      latestTs.current &&
+      latestTs.current !== signature &&
+      dismissedSig.current !== signature
+    ) {
+      setToast(`New logistic event: ${last.type}`);
+    }
+    latestTs.current = signature;
+  }, [uniqueEvents]);
+
+  const isLoading = !data;
 
   return (
     <>
+      {toast && (
+        <div className="toast">
+          <span>{toast}</span>
+          <button
+            className="toast-close"
+            onClick={() => {
+              saveDismissed(latestTs.current);
+              setToast(null);
+            }}
+          >
+            x
+          </button>
+        </div>
+      )}
       <div className="card-title">Logistics Timeline</div>
 
-      {!data.transferOrder ? (
+      {isLoading ? (
+        <p>Loading timeline...</p>
+      ) : !data.transferOrder ? (
         <p>No transfer order. Start workflow.</p>
       ) : (
         <>
@@ -99,11 +168,11 @@ export default function LogisticsTimeline({ id }) {
       )}
 
       <div className="button-row">
-        <button className="btn" onClick={() => action("stop-service")}>Stop</button>
-        <button className="btn" onClick={() => action("validate-owner")}>Owner OK</button>
-        <button className="btn" onClick={() => action("schedule-pickup")}>Schedule</button>
-        <button className="btn" onClick={() => action("confirm-pickup")}>Pickup</button>
-        <button className="btn btn-primary" onClick={() => action("confirm-delivery")}>Deliver</button>
+        <button className="btn" disabled={!canStop} onClick={() => action("stop-service")}>Stop Service</button>
+        <button className="btn" disabled={!canValidate} onClick={() => action("validate-owner")}>Validate Owner</button>
+        <button className="btn" disabled={!canSchedule} onClick={() => action("schedule-pickup")}>Schedule Pickup</button>
+        <button className="btn" disabled={!canPickup} onClick={() => action("confirm-pickup")}>Confirm Pickup</button>
+        <button className="btn btn-primary" disabled={!canDeliver} onClick={() => action("confirm-delivery")}>Confirm Delivery</button>
       </div>
     </>
   );

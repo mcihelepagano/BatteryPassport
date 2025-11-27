@@ -7,7 +7,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/battery": "http://localhost:4000",
-      "/logistics": "http://localhost:4000"
+      "/logistics": "http://localhost:4000",
+      "/auth": "http://localhost:4000"
     }
   }
 });
